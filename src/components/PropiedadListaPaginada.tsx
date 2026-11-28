@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import {
+  Armchair,
+  BedDouble,
+  Building2,
+  Car,
+  ChevronLeft,
+  ChevronRight,
+  Home,
+  Map as MapIcon,
+  MapPin,
+  Maximize2,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
+import {
   CONSULTAS_PROPIEDADES,
   consultarPaginaPropiedades,
 } from "../services/propiedadService.ts";
@@ -14,11 +28,11 @@ interface PropiedadListaPaginadaProps {
   consultaActiva: ConsultaPropiedadId;
 }
 
-const CLASE_TIPO: Record<TipoPropiedad, string> = {
-  Departamento: "type-badge--suv",
-  Casa: "type-badge--sedan",
-  Terreno: "type-badge--pickup",
-  Local: "type-badge--hatchback",
+const ICONO_TIPO: Record<TipoPropiedad, LucideIcon> = {
+  Departamento: Building2,
+  Casa: Home,
+  Terreno: MapIcon,
+  Local: Store,
 };
 
 const formatoPrecio = new Intl.NumberFormat("en-US", {
@@ -124,63 +138,88 @@ export function PropiedadListaPaginada({
 
   return (
     <section aria-label="Listado paginado de propiedades">
-      <div className="results-meta">
-        <span>
-          Página <strong>{paginaActual}</strong> ·{" "}
-          <strong>{propiedades.length}</strong> propiedades mostradas (máx. 10)
+      <div className="context-bar">
+        <p className="context-bar__desc">{definicion.descripcion}</p>
+        <span className="context-bar__pill">
+          Página {paginaActual} · Máx. 10 por página
         </span>
-        <span>{definicion.descripcion}</span>
       </div>
 
-      <div className="vehicle-grid">
-        {propiedades.map((prop) => (
-          <article key={prop.id} className="vehicle-card">
-            <div className="vehicle-card__top">
-              <span className={`type-badge ${CLASE_TIPO[prop.tipo]}`}>
-                {prop.tipo}
-              </span>
-              <span
-                className={`status-pill ${
-                  prop.disponible
-                    ? "status-pill--available"
-                    : "status-pill--unavailable"
-                }`}
-              >
-                {prop.disponible ? "Disponible" : "No disponible"}
-              </span>
-            </div>
+      <div className="bento-grid">
+        {propiedades.map((prop) => {
+          const IconoTipo = ICONO_TIPO[prop.tipo];
+          const esAlquiler = prop.operacion === "Alquiler";
 
-            <h2 className="vehicle-card__title">{prop.titulo}</h2>
-            <p className="vehicle-card__price">{formatoPrecio.format(prop.precio)}</p>
+          return (
+            <article key={prop.id} className="bento-card">
+              <header className="bento-card__header">
+                <div className="bento-card__badges">
+                  <span className="bento-pill bento-pill--tipo">
+                    <IconoTipo size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>{prop.tipo}</span>
+                  </span>
+                  <span
+                    className={`bento-pill ${
+                      esAlquiler
+                        ? "bento-pill--alquiler"
+                        : "bento-pill--venta"
+                    }`}
+                  >
+                    {prop.operacion}
+                  </span>
+                </div>
 
-            <dl className="vehicle-card__details">
-              <div>
-                <dt>Operación</dt>
-                <dd>{prop.operacion}</dd>
+                <span className="bento-card__city">
+                  <MapPin size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{prop.ciudad}</span>
+                </span>
+              </header>
+
+              <h2 className="bento-card__title">{prop.titulo}</h2>
+
+              <div className="bento-features">
+                <div className="bento-feature">
+                  <BedDouble size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>{prop.habitaciones} hab.</span>
+                </div>
+                <div className="bento-feature">
+                  <Maximize2 size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>{prop.caracteristicas.areaM2} m²</span>
+                </div>
+                <div className="bento-feature">
+                  <Car size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>{prop.caracteristicas.parqueaderos} parq.</span>
+                </div>
+                <div className="bento-feature">
+                  <Armchair size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>
+                    {prop.caracteristicas.amoblado ? "Amoblado" : "Sin amoblar"}
+                  </span>
+                </div>
               </div>
-              <div>
-                <dt>Ciudad</dt>
-                <dd>{prop.ciudad}</dd>
-              </div>
-              <div>
-                <dt>Habitaciones</dt>
-                <dd>{prop.habitaciones}</dd>
-              </div>
-              <div>
-                <dt>Área</dt>
-                <dd>{prop.caracteristicas.areaM2} m²</dd>
-              </div>
-              <div>
-                <dt>Parqueaderos</dt>
-                <dd>{prop.caracteristicas.parqueaderos}</dd>
-              </div>
-              <div>
-                <dt>Amoblado</dt>
-                <dd>{prop.caracteristicas.amoblado ? "Sí" : "No"}</dd>
-              </div>
-            </dl>
-          </article>
-        ))}
+
+              <footer className="bento-card__footer">
+                <p className="bento-card__price">
+                  {formatoPrecio.format(prop.precio)}
+                  {esAlquiler && (
+                    <span className="bento-card__price-unit"> / mes</span>
+                  )}
+                </p>
+
+                <span
+                  className={`bento-status ${
+                    prop.disponible
+                      ? "bento-status--available"
+                      : "bento-status--unavailable"
+                  }`}
+                >
+                  <span className="bento-status__dot" aria-hidden="true" />
+                  <span>{prop.disponible ? "Disponible" : "No disponible"}</span>
+                </span>
+              </footer>
+            </article>
+          );
+        })}
       </div>
 
       <nav className="pagination-bar" aria-label="Paginación de propiedades">
@@ -190,7 +229,8 @@ export function PropiedadListaPaginada({
           onClick={irAnterior}
           disabled={paginaActual <= 1 || cargando}
         >
-          ← Anterior
+          <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
+          <span>Anterior</span>
         </button>
         <span className="pagination-info">Página {paginaActual}</span>
         <button
@@ -199,7 +239,8 @@ export function PropiedadListaPaginada({
           onClick={irSiguiente}
           disabled={!hayMas || cargando}
         >
-          Siguiente →
+          <span>Siguiente</span>
+          <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
         </button>
       </nav>
     </section>

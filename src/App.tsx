@@ -1,16 +1,26 @@
 import { useState } from "react";
+import {
+  BadgeDollarSign,
+  Building2,
+  CheckCircle2,
+  Home,
+  type LucideIcon,
+} from "lucide-react";
 import "./App.css";
 import { PropiedadListaPaginada } from "./components/PropiedadListaPaginada.tsx";
 import { CONSULTAS_PROPIEDADES } from "./services/propiedadService.ts";
 import type { ConsultaPropiedadId } from "./types/propiedad.ts";
 
+const ICONOS_CONSULTA: Record<ConsultaPropiedadId, LucideIcon> = {
+  disponibles: CheckCircle2,
+  "departamentos-disponibles": Building2,
+  "rango-precio": BadgeDollarSign,
+  "venta-tres-habitaciones": Home,
+};
+
 function App() {
   const [consultaActiva, setConsultaActiva] =
     useState<ConsultaPropiedadId>("disponibles");
-
-  const definicionActiva =
-    CONSULTAS_PROPIEDADES.find((c) => c.id === consultaActiva) ??
-    CONSULTAS_PROPIEDADES[0];
 
   return (
     <div className="app-wrapper">
@@ -21,7 +31,9 @@ function App() {
       />
 
       <header className="app-header">
-        <span className="app-header__tag">Taller 9 · Plataforma Inmobiliaria</span>
+        <span className="app-header__tag">
+          Taller 9 · Plataforma Inmobiliaria
+        </span>
         <h1 className="app-header__title">Catálogo Inmobiliario NoSQL</h1>
         <p className="app-header__subtitle">
           Consultas compuestas de solo lectura y paginación real de 10 en 10
@@ -31,10 +43,14 @@ function App() {
         </p>
       </header>
 
-      <section className="query-panel" aria-label="Patrones de consulta inmobiliaria">
+      <section
+        className="query-panel"
+        aria-label="Patrones de consulta inmobiliaria"
+      >
         <div className="query-pills" role="tablist">
           {CONSULTAS_PROPIEDADES.map((consulta) => {
             const esActiva = consulta.id === consultaActiva;
+            const Icono = ICONOS_CONSULTA[consulta.id];
             return (
               <button
                 key={consulta.id}
@@ -44,12 +60,12 @@ function App() {
                 className={`query-pill ${esActiva ? "query-pill--active" : ""}`}
                 onClick={() => setConsultaActiva(consulta.id)}
               >
-                {consulta.etiqueta}
+                <Icono size={16} strokeWidth={2} aria-hidden="true" />
+                <span>{consulta.etiqueta}</span>
               </button>
             );
           })}
         </div>
-        <p className="query-description">{definicionActiva.descripcion}</p>
       </section>
 
       <main>
