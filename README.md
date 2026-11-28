@@ -1,72 +1,132 @@
-# Taller Práctico N° 8: Paginación Eficiente de Datos en Cloud Firestore (`vehiculos`)
+# 🏠 Taller Práctico N° 9 — Aplicación NoSQL de Consulta con Firestore e IA (Plataforma Inmobiliaria)
 
-Aplicación web en **React + TypeScript + Vite** conectada a **Cloud Firestore** (`vehiculos-b1b9d`) que implementa paginación real de **10 en 10 registros** sobre la colección `vehiculos` (49 documentos) utilizando cursores nativos de Firestore (`orderBy()`, `limit(10)`, `startAfter()` y `startAt()`).
-
----
-
-## Objetivo y Restricción Técnica
-
-- **Objetivo:** Consultar y mostrar el catálogo de vehículos de forma eficiente, descargando únicamente **10 documentos por página** desde Cloud Firestore.
-- **Restricción técnica:** Está prohibido descargar la colección completa y paginar en el cliente con `slice()` o `filter()`. Toda la paginación se ejecuta directamente en Firestore mediante cursores (`QueryDocumentSnapshot`).
+Aplicación web interactiva de **solo consulta** en el dominio de **Plataforma Inmobiliaria** (`propiedades`), desarrollada con React, TypeScript y Cloud Firestore (`vehiculos-b1b9d`). Todas las consultas se ejecutan del lado del servidor mediante `getDocs`, `query`, `where`, `orderBy`, `limit(10)` y cursores `startAfter()`.
 
 ---
 
-## Estructura del Proyecto
+## 🎯 Objetivo y Patrones de Acceso
 
-- `scripts/completarVehiculos.ts`: Script para verificar y completar la colección `vehiculos` hasta superar los 40 documentos (49 documentos con campo `marca` consistente).
-- `src/services/paginacionVehiculosService.ts`: Servicio de paginación con `TAMANO_PAGINA = 10`, `obtenerPrimeraPaginaVehiculos()`, `obtenerSiguientePaginaVehiculos(ultimoDocumento)` y `obtenerPaginaDesdeCursor(cursorInicio)`.
-- `src/components/VehiculoListaPaginada.tsx`: Componente UI que renderiza la cuadrícula de 10 tarjetas por página, el indicador `Página X · Registros Y–Z` y los controles `[← Anterior]` y `[Siguiente →]`.
-- `src/App.tsx` y `src/App.css`: Integración de `VehiculoListaPaginada` dentro de la pestaña principal **`Todos`** con los tokens visuales de `DESIGN.md`.
-- `Entregable/`: Capturas de pantalla de la paginación funcionando.
+Implementar una aplicación cliente estrictamente de **solo lectura** (sin `addDoc`, `setDoc`, `updateDoc`, `deleteDoc`, `onSnapshot()`, `Array.prototype.filter()` ni `slice()` para paginar) que resuelve 4 patrones de acceso inmobiliarios con índices compuestos y paginación real de **10 propiedades por página**:
 
----
-
-## Funcionamiento de la Paginación en Firestore
-
-1. **Página 1 (`obtenerPrimeraPaginaVehiculos`):**
-   ```ts
-   query(collection(db, "vehiculos"), orderBy("marca", "asc"), limit(10))
-   ```
-   Retorna los primeros 10 documentos y guarda el último snapshot (`ultimoDocumento`) y el primero (`primerDocumento`).
-
-2. **Avance (`[Siguiente →]`):**
-   ```ts
-   query(
-     collection(db, "vehiculos"),
-     orderBy("marca", "asc"),
-     startAfter(ultimoDocumento),
-     limit(10)
-   )
-   ```
-   Continúa exactamente después del último documento de la página actual. El botón se deshabilita cuando no hay más páginas (`!hayMas` o menos de 10 resultados).
-
-3. **Retroceso (`[← Anterior]`):**
-   Se mantiene una pila de cursores de inicio (`cursoresInicio`) por cada página visitada para volver a páginas anteriores con `startAt(cursorInicio)` y `limit(10)` mediante consulta real a Firestore. El botón se deshabilita en la Página 1.
+1. **Disponibles:** `where("disponible", "==", true)` + `orderBy("precio", "asc")`
+2. **Departamentos disponibles:** `where("tipo", "==", "Departamento")` + `where("disponible", "==", true)` + `orderBy("precio", "asc")`
+3. **Rango de precios (\$80k – \$250k):** `where("disponible", "==", true)` + `where("precio", ">=", 80000)` + `where("precio", "<=", 250000)` + `orderBy("precio", "asc")`
+4. **Venta · 3+ habitaciones:** `where("operacion", "==", "Venta")` + `where("habitaciones", ">=", 3)` + `orderBy("habitaciones", "asc")` + `orderBy("precio", "asc")`
 
 ---
 
-## Evidencias (Capturas de Pantalla)
+## 🧱 Modelo de Datos NoSQL (`propiedades`)
 
-### Página 1 (Registros 1–10)
-![Página 1 - Registros 1 al 10](./Entregable/Paginacion1.PNG)
+Colección principal `propiedades` con 44 documentos (`PROP001`–`PROP044`), campos escalares y objeto anidado tipo `Map` (`caracteristicas`):
 
-### Página 2 (Registros 11–20)
-![Página 2 - Registros 11 al 20](./Entregable/Paginacion2.PNG)
+```json
+{
+  "titulo": "Casa Adosada Valle de los Chillos",
+  "tipo": "Casa",
+  "operacion": "Venta",
+  "ciudad": "Quito",
+  "precio": 145000,
+  "habitaciones": 3,
+  "disponible": true,
+  "caracteristicas": {
+    "areaM2": 155,
+    "parqueaderos": 2,
+    "amoblado": false
+  }
+}
+```
 
 ---
 
-## Scripts Disponibles
+## 📐 Diagrama de Flujo
+
+```text
+[Siembra independiente (una sola vez)]
+scripts/seed.ts ──▶ setDoc() ──▶ Cloud Firestore (colección: propiedades)
+
+[Aplicación Cliente (Solo Consulta)]
+App.tsx / PropiedadListaPaginada.tsx
+   └──▶ propiedadService.ts
+           └──▶ query(where, orderBy, limit(10), startAfter(ultimoDocumento))
+                   └──▶ getDocs() ──▶ Cloud Firestore
+```
+
+---
+
+## 📁 Estructura del Proyecto
+
+```text
+├── Entregable/
+│   ├── Disponibles.PNG
+│   ├── Precios.PNG
+│   └── Propiedades.PNG
+├── scripts/
+│   └── seed.ts
+├── src/
+│   ├── components/
+│   │   └── PropiedadListaPaginada.tsx
+│   ├── services/
+│   │   └── propiedadService.ts
+│   ├── types/
+│   │   └── propiedad.ts
+│   ├── App.css
+│   ├── App.tsx
+│   ├── firebase.ts
+│   ├── index.css
+│   └── main.tsx
+├── DESIGN.md
+├── package.json
+├── README.md
+└── roadmap.md
+```
+
+---
+
+## 🛠️ Tecnologías
+
+| Tecnología | Uso |
+|---|---|
+| **React 19** | Interfaz de usuario y gestión de estado de paginación |
+| **TypeScript** | Tipado estricto del modelo NoSQL y consultas |
+| **Vite** | Entorno de desarrollo y empaquetado |
+| **Firebase SDK** | Conexión y consultas de solo lectura a Cloud Firestore |
+| **Lucide React (`lucide-react`)** | Iconografía vectorial en filtros, tarjetas Bento y paginación |
+
+---
+
+## 🚀 Instalación, Siembra y Ejecución
 
 ```bash
-# Instalar dependencias
+# 1. Clonar el repositorio e instalar dependencias
+git clone <url-del-repositorio>
 npm install
 
-# Completar >= 40 documentos en Firestore
-node --experimental-strip-types scripts/completarVehiculos.ts
+# 2. Configurar credenciales en src/firebase.ts (o variables de entorno)
 
-# Iniciar servidor de desarrollo
+# 3. Sembrar >= 40 propiedades en Firestore (ejecutar una sola vez)
+npx tsx scripts/seed.ts
+
+# 4. Ejecutar en desarrollo
 npm run dev
 
-# Verificar tipos y compilar para producción
+# 5. Compilar para producción
 npx tsc -b && npm run build
 ```
+
+---
+
+## 📸 Entregables
+
+| Evidencia | Captura |
+|---|---|
+| Consulta de propiedades disponibles ordenadas por precio ascendente | ![Propiedades Disponibles](./Entregable/Disponibles.PNG) |
+| Consulta compuesta por rango de precios \$80k–\$250k ordenada por precio | ![Consulta Rango de Precios](./Entregable/Precios.PNG) |
+| Consola de Cloud Firestore mostrando la colección `propiedades` y el objeto anidado `caracteristicas` | ![Consola Cloud Firestore y Map caracteristicas](./Entregable/Propiedades.PNG) |
+
+---
+
+## 📋 Componentes Principales
+
+- **`src/components/PropiedadListaPaginada.tsx`**: Renderiza la cuadrícula Bento responsiva (`1 / 2 / 3` columnas), muestra los campos escalares y el objeto anidado `caracteristicas`, y controla la paginación **Anterior** / **Siguiente** mediante cursores.
+- **`src/services/propiedadService.ts`**: Capa de acceso de solo lectura (`getDoc`, `getDocs`, `query`, `where`, `orderBy`, `limit`, `startAfter`) para los 4 patrones de consulta.
+- **`scripts/seed.ts`**: Script independiente del frontend para poblar 44 propiedades variadas en `propiedades`.
