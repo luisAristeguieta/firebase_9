@@ -41,14 +41,23 @@ Colección principal `propiedades` con 44 documentos (`PROP001`–`PROP044`), ca
 ## 📐 Diagrama de Flujo
 
 ```text
-[Siembra independiente (una sola vez)]
-scripts/seed.ts ──▶ setDoc() ──▶ Cloud Firestore (colección: propiedades)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         FLUJO SEED (ÚNICA VEZ)                          │
+│                                                                         │
+│  scripts/seed.ts ──► setDoc() ──► Cloud Firestore 🔥                    │
+│  (script CLI)        (SDK)        (colección: "propiedades", ≥40 docs)  │
+└─────────────────────────────────────────────────────────────────────────┘
 
-[Aplicación Cliente (Solo Consulta)]
-App.tsx / PropiedadListaPaginada.tsx
-   └──▶ propiedadService.ts
-           └──▶ query(where, orderBy, limit(10), startAfter(ultimoDocumento))
-                   └──▶ getDocs() ──▶ Cloud Firestore
+┌─────────────────────────────────────────────────────────────────────────┐
+│                   FLUJO READ / CONSULTA (SOLO LECTURA)                  │
+│                                                                         │
+│  Firestore 🔥 ──► query / where / orderBy ──► consultarPaginaPropiedades│
+│  ("propiedades")  limit(10) / startAfter()    (propiedadService.ts)     │
+│                                                       │                 │
+│                                                       ▼                 │
+│                                          PropiedadListaPaginada.tsx     │
+│                                            (tarjetas Bento + cursor)    │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -98,7 +107,7 @@ App.tsx / PropiedadListaPaginada.tsx
 
 ```bash
 # 1. Clonar el repositorio e instalar dependencias
-git clone <url-del-repositorio>
+git clone <https://github.com/luisAristeguieta/firebase_9>
 npm install
 
 # 2. Configurar credenciales en src/firebase.ts (o variables de entorno)
