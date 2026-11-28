@@ -66,27 +66,27 @@ Colección principal `propiedades` con 44 documentos (`PROP001`–`PROP044`), ca
 
 ```text
 ├── Entregable/
-│   ├── Disponibles.PNG
-│   ├── Precios.PNG
-│   └── Propiedades.PNG
+│   ├── Disponibles.PNG               # Captura consulta propiedades disponibles
+│   ├── Precios.PNG                   # Captura consulta rango de precios ($80k–$250k)
+│   └── Propiedades.PNG               # Captura consola Firestore y Map caracteristicas
 ├── scripts/
-│   └── seed.ts
+│   └── seed.ts                       # Script independiente de siembra (≥ 40 propiedades)
 ├── src/
 │   ├── components/
-│   │   └── PropiedadListaPaginada.tsx
+│   │   └── PropiedadListaPaginada.tsx # Catálogo Bento con filtros y paginación por cursor
 │   ├── services/
-│   │   └── propiedadService.ts
+│   │   └── propiedadService.ts       # Consultas de solo lectura en Firestore (query / startAfter)
 │   ├── types/
-│   │   └── propiedad.ts
-│   ├── App.css
-│   ├── App.tsx
-│   ├── firebase.ts
-│   ├── index.css
-│   └── main.tsx
-├── DESIGN.md
-├── package.json
-├── README.md
-└── roadmap.md
+│   │   └── propiedad.ts              # Interfaces TypeScript del modelo NoSQL y filtros
+│   ├── App.css                       # Estilos de contenedores, filtros y paginación
+│   ├── App.tsx                       # Componente raíz de la aplicación
+│   ├── firebase.ts                   # Inicialización de Firebase y Cloud Firestore
+│   ├── index.css                     # Tokens de diseño (DESIGN.md) y estilos globales
+│   └── main.tsx                      # Entry point React
+├── DESIGN.md                         # Sistema de diseño visual (Scrapbook)
+├── package.json                      # Dependencias y scripts del proyecto
+├── README.md                         # Documentación del taller y evidencias
+└── roadmap.md                        # Plan de trabajo por fases con progreso
 ```
 
 ---
